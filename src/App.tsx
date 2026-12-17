@@ -22,6 +22,7 @@ import type {
   WorkerResponse,
 } from "./worker";
 import { renderStrokeGroups, strokesToSvg, type StrokeGroup } from "./svg";
+import { strokesToLbrn2, strokesToPlainSvg, strokesToShaperSvg } from "./export";
 import { rectifyOpening, flattenIllumination, otsuThreshold } from "./rectify";
 import { cacheImage, clearCachedImage, getCachedImage } from "./imageCache";
 import { StartScreen, type Tool } from "./StartScreen";
@@ -618,15 +619,28 @@ export default function App() {
         : { origin: true });
   }, [cncView, excludedStrokes, detectMode]);
 
-  const saveCncSvg = useCallback(() => {
-    const svg = finalCncSvg();
-    if (!svg) {
-      setError("Could not create the CNC SVG — detect a frame in the photo first.");
+  // The three cut files: Shaper Origin, LightBurn, and a plain SVG for anything
+  // else. All built from the same kept strokes, so each cuts what the preview
+  // shows. See export.ts for what each one says about a line.
+  const saveCut = useCallback((kind: "shaper" | "lbrn2" | "svg") => {
+    if (!cncView) {
+      setError("Could not create the cut file — detect a frame in the photo first.");
       return;
     }
-    const blob = new Blob([svg], { type: "image/svg+xml" });
-    download(blob, `${baseName}-cnc-mm.svg`);
-  }, [finalCncSvg, download, baseName]);
+    const kept = cncView.strokes.filter((_, i) => !excludedStrokes.has(i));
+    const areas = detectMode === "areas";
+    const { viewW, viewH } = cncView;
+    if (kind === "lbrn2") {
+      const text = strokesToLbrn2(viewW, viewH, kept, baseName);
+      download(new Blob([text], { type: "application/xml" }), `${baseName}.lbrn2`);
+    } else if (kind === "shaper") {
+      const text = strokesToShaperSvg(viewW, viewH, kept, areas);
+      download(new Blob([text], { type: "image/svg+xml" }), `${baseName}-shaper.svg`);
+    } else {
+      const text = strokesToPlainSvg(viewW, viewH, kept, areas);
+      download(new Blob([text], { type: "image/svg+xml" }), `${baseName}-mm.svg`);
+    }
+  }, [cncView, excludedStrokes, detectMode, download, baseName]);
 
   // Copy the CNC SVG's markup as text — pasteable into a code editor, or into
   // vector tools (Illustrator, Figma, Inkscape) that accept SVG on paste. Not an
@@ -1283,12 +1297,27 @@ export default function App() {
                 <>
                   <button
                     className="primary"
-                    onClick={saveCncSvg}
+                    onClick={() => saveCut("shaper")}
                     disabled={!hasResult || busy || !cncView}
+                    title="SVG for Shaper Origin: lines cut on the line, areas cut outside with their holes inside"
                   >
                     {!cncView && frameResult?.detected
                       ? "Tracing…"
-                      : `Download CNC SVG · mm${frameResult?.detected ? ` · ${frameResult.spec?.id}` : ""}`}
+                      : `Shaper SVG · mm${frameResult?.detected ? ` · ${frameResult.spec?.id}` : ""}`}
+                  </button>
+                  <button
+                    onClick={() => saveCut("lbrn2")}
+                    disabled={!hasResult || busy || !cncView}
+                    title="LightBurn project: one Line layer, origin bottom-left. Set speed and power before cutting."
+                  >
+                    LightBurn (.lbrn2)
+                  </button>
+                  <button
+                    onClick={() => saveCut("svg")}
+                    disabled={!hasResult || busy || !cncView}
+                    title="Plain millimetre SVG, black geometry only, for any other software"
+                  >
+                    Plain SVG
                   </button>
                   <button onClick={copySvg} disabled={!hasResult || busy || !cncView}>
                     Copy SVG code
