@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { debugDump } from "./debug-dump.plugin";
@@ -25,5 +26,15 @@ export default defineConfig({
   server: {
     host: true,
     allowedHosts: ["pencil.local"],
+  },
+  // Two pages: the React app, and the spinner designer, which is plain
+  // TypeScript and Three.js with its own page at ./spinner/.
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        spinner: resolve(__dirname, "spinner/index.html"),
+      },
+    },
   },
 });

@@ -384,6 +384,7 @@ button.primary {
   transition: border-color 0.15s, transform 0.05s;
 }
 .start-card:hover { border-color: #10b981; }
+a.start-card { text-decoration: none; }
 .start-card:active { transform: translateY(1px); }
 .start-card .start-emoji { font-size: 2rem; }
 .start-card strong { font-size: 1.1rem; }

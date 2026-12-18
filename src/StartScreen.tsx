@@ -71,6 +71,15 @@ export function StartScreen({ onPick }: { onPick: (t: Tool) => void }) {
           account, no tracking, no paywalled "high-res" export.
         </small>
       </button>
+      {/* Its own page, not a React tool: plain TypeScript and Three.js. */}
+      <a className="start-card" href="./spinner/">
+        <span className="start-emoji" aria-hidden>🌀</span>
+        <strong>Spinner Designer</strong>
+        <small>
+          Shape a twisting ribbon in 3D, lay a spine of rhomboids up its axis,
+          and download the design as millimetre-true facets for cutting.
+        </small>
+      </a>
       <button className="start-card" onClick={() => onPick("tests")}>
         <span className="start-emoji" aria-hidden>🧪</span>
         <strong>Test Fixtures</strong>

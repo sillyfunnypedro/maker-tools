@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spinner · Maker Tools</title>
+</head>
+<body>
+<main>
+  <aside class="panel">
+    <header>
+      <p class="sub"><a href="../">← Maker Tools</a></p>
+      <h1>Spinner</h1>
+      <p class="sub">A ribbon is two functions of its height.
+        <code>h</code> runs 0 to <code>H</code>.</p>
+    </header>
+
+    <div class="field">
+      <label for="height">height H <span class="unit">mm</span></label>
+      <input id="height" type="text" inputmode="decimal" spellcheck="false" />
+    </div>
+
+    <div class="field">
+      <label for="width">width(h) <span class="unit">mm</span></label>
+      <input id="width" type="text" spellcheck="false" autocapitalize="off" />
+      <p class="note" id="width-note" hidden></p>
+      <div class="presets">
+        <button type="button" data-preset="w:flat">flat</button>
+        <button type="button" data-preset="w:taper">taper</button>
+        <button type="button" data-preset="w:blade">blade</button>
+        <button type="button" data-preset="w:leaf">leaf</button>
+        <button type="button" data-preset="w:barrel">barrel</button>
+        <button type="button" data-preset="w:waist">waist</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="rotation">rotation(h) <span class="unit">degrees</span></label>
+      <input id="rotation" type="text" spellcheck="false" autocapitalize="off" />
+      <p class="note" id="rotation-note" hidden></p>
+      <div class="presets">
+        <button type="button" data-preset="t:none">none</button>
+        <button type="button" data-preset="t:linear">linear</button>
+        <button type="button" data-preset="t:ease">ease</button>
+        <button type="button" data-preset="t:accel">accel</button>
+        <button type="button" data-preset="t:late">late</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="offset">offset(h) <span class="unit">mm off the axis</span></label>
+      <input id="offset" type="text" spellcheck="false" autocapitalize="off" />
+      <p class="note" id="offset-note" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="alpha">surface <span class="unit">see-through … solid</span></label>
+      <input id="alpha" type="range" min="0" max="1" step="0.05" />
+    </div>
+
+    <div class="controls">
+      <label class="check"><input id="spin" type="checkbox" /> spin it</label>
+      <button type="button" id="refit">refit view</button>
+      <button type="button" id="copy">copy CLI</button>
+    </div>
+
+    <section class="spine-panel">
+      <h2>the spine <span id="pick-hint" class="dim">click one to edit</span></h2>
+      <div class="pair">
+        <div class="field">
+          <label for="count-n">how many <span class="unit">rhomboids</span></label>
+          <div class="withnum">
+            <input id="count" type="range" min="1" max="50" step="1" />
+            <input id="count-n" type="text" inputmode="numeric"
+                   spellcheck="false" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="grow">its height <span class="unit">mm</span></label>
+          <input id="grow" type="range" min="4" max="120" step="0.5" />
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="pwidth">its width <span class="unit">of the ribbon</span></label>
+          <input id="pwidth" type="range" min="0.04" max="0.5" step="0.005" />
+        </div>
+        <div class="field">
+          <label for="allwidth">scale them all
+            <span class="unit">keeps the ratios</span></label>
+          <input id="allwidth" type="range" min="0.04" max="0.5" step="0.005" />
+          <p class="note dim" id="mixed" hidden>widths differ — this scales
+            them, it does not level them</p>
+        </div>
+      </div>
+      <dl id="spine-report"></dl>
+    </section>
+
+    <section class="spine-panel">
+      <h2>connecting quads
+        <span class="dim">click one, then a neighbour</span></h2>
+      <p class="sub"><b>Two rhomboids</b> carry a quad. <b>Two quads side by
+        side</b> carry another, one layer further out — click a quad, then the
+        quad next to it, and connect. Both sides are built together.</p>
+      <p class="sub">Three corners come from the two edges that meet at the
+        axis; the fourth extends outward, level with that shared corner. It
+        leaves the strip, which is the point. <b>That fourth corner is the
+        only editable one</b> — turn on <b>edit vertices</b> and drag its blue
+        square; it moves in its own plane, so the quad stays flat whatever you
+        do. Two quads side by side carry another, so <b>add a layer</b> builds
+        outward.</p>
+      <div class="controls">
+        <button type="button" id="connect" disabled>pick a neighbour to
+          connect</button>
+        <button type="button" id="disconnect">remove</button>
+        <button type="button" id="connect-all">add a layer</button>
+        <button type="button" id="peel">peel one off</button>
+      </div>
+      <div class="controls">
+        <label class="check"><input id="edit-vertices" type="checkbox" />
+          edit vertices</label>
+        <label class="check"><input id="symmetric" type="checkbox" checked />
+          symmetric</label>
+        <button type="button" id="vertex-home" disabled>vertex home</button>
+      </div>
+      <dl id="facet-report"></dl>
+    </section>
+
+    <section class="shelf">
+      <h2>saved designs <span id="store-kind" class="dim"></span></h2>
+      <p class="sub">The ribbon and the spine laid out on it — a design is
+        the whole thing. <b>Click a saved name to load it.</b>
+        Edits are kept as you go; saving is for the ones worth keeping.</p>
+      <div class="controls">
+        <input id="design-name" class="shelf-name" type="text" spellcheck="false"
+               placeholder="name this layout" />
+        <button type="button" id="design-save">save</button>
+        <button type="button" id="download">download</button>
+        <button type="button" id="upload-go">upload</button>
+        <input id="upload" type="file" accept=".json,application/json"
+               hidden />
+      </div>
+      <p id="upload-note" class="sub"></p>
+      <p class="sub"><b>download</b> writes the whole design as one
+        <code>.spinner.json</code> — every facet's corners in millimetres —
+        for <code>projects/spinner/spinner_ribs2.py --design</code> to cut the
+        scaffolding from. <b>upload</b> reads one back: it goes on the shelf
+        and opens straight away. The facets in the file are ignored on the
+        way in — they are worked out again from the spine and the links, so
+        the two can never drift apart.</p>
+      <ul id="design-list" class="shelf-list"></ul>
+    </section>
+
+    <footer>
+      <p>Drag to turn it, scroll to zoom. A twisted ribbon is
+        <strong>not developable</strong>: <code>det[r′,d,d′] = w²t′</code>, so
+        it only flattens where the width or the twist rate is zero.</p>
+    </footer>
+  </aside>
+
+  <div class="stage"><canvas id="scene"></canvas></div>
+</main>
+<p id="flash" hidden></p>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

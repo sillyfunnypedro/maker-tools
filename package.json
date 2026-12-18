@@ -6,7 +6,7 @@
   "license": "CC0-1.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p spinner && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "emit:print": "esbuild qr-preview/emit-print.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/emit-print.mjs --log-level=warning && node node_modules/.cache/emit-print.mjs",
@@ -19,7 +19,8 @@
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.185.1"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
@@ -27,7 +28,10 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.185.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^15.11.7",
     "playwright": "^1.61.1",
     "pngjs": "^7.0.0",
     "typescript": "^5.6.3",

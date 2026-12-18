@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Spinner store check</title>
+<style>
+  body { font: 14px ui-monospace, Menlo, monospace; padding: 20px;
+         background: #f4f1ea; color: #2a2620; }
+  h1 { font-size: 15px; } .ok { color: #2f7d4f; } .bad { color: #b03020; }
+  li { margin: 3px 0; } #kind { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Browser probes</h1>
+<h2>IndexedDB store — the path Node cannot reach</h2>
+<p>Node has no IndexedDB, so <code>store.test.ts</code> only ever exercises
+<code>MemoryStore</code>. This page runs the same promises against the real
+thing. Open it in a browser; it is not part of the app.</p>
+<p>store: <span id="kind">…</span></p>
+<ul id="out"></ul>
+
+<h2>A shelf, as it looks with rows in it</h2>
+<p>Rendered from a <code>MemoryStore</code>, which is synchronous, so this
+paints at once — unlike anything IndexedDB-backed, which will not have
+settled by the time a headless screenshot is taken.</p>
+<section class="shelf" id="demo">
+  <input id="demo-name" class="shelf-name" type="text" placeholder="name it" />
+  <button type="button" id="demo-save">save</button>
+  <ul id="demo-list" class="shelf-list"></ul>
+</section>
+<script type="module">
+import { openStore, MemoryStore } from "/src/store.ts";
+import { wireShelf } from "/src/ui.ts";
+import "/src/style.css";
+
+const out = document.getElementById("out");
+const say = (ok, what) => {
+  const li = document.createElement("li");
+  li.className = ok ? "ok" : "bad";
+  li.textContent = `${ok ? "PASS" : "FAIL"}  ${what}`;
+  out.append(li);
+  return ok;
+};
+
+const design = (name, saved) => ({
+  name, saved, height: "200", width: "40*sin(pi*h/H)**0.6",
+  rotation: "540*h/H", offset: "0",
+  spine: { cuts: [0, 22.2, 61.1, 120.4, 200] },
+});
+
+(async () => {
+  const s = await openStore();
+  document.getElementById("kind").textContent = s.kind;
+  let all = s.kind === "indexeddb";
+  say(all, "openStore() gives the real IndexedDB store, not the fallback");
+
+  for (const d of await s.list()) await s.remove(d.name);
+  all &= say((await s.list()).length === 0, "starts empty after a clean-up");
+
+  await s.save(design("leafy", 1000));
+  const back = await s.load("leafy");
+  all &= say(JSON.stringify(back) === JSON.stringify(design("leafy", 1000)),
+             "saves and loads a design whole, spine cuts included");
+
+  all &= say((await s.load("nope")) === null, "load() of an unknown name is null");
+
+  await s.save(design("older", 500));
+  await s.save(design("newest", 9000));
+  const names = (await s.list()).map((d) => d.name);
+  all &= say(names[0] === "newest" && names[names.length - 1] === "older",
+             `list() is newest first — got ${names.join(", ")}`);
+
+  await s.save({ ...design("leafy", 2000), rotation: "90*h/H" });
+  all &= say((await s.list()).length === 3 &&
+             (await s.load("leafy")).rotation === "90*h/H",
+             "saving the same name overwrites rather than duplicating");
+
+  await s.remove("leafy");
+  await s.remove("leafy");
+  all &= say((await s.load("leafy")) === null,
+             "remove() works and removing twice is not an error");
+
+  for (const d of await s.list()) await s.remove(d.name);
+  const li = document.createElement("li");
+  li.className = all ? "ok" : "bad";
+  li.textContent = all ? "— all promises kept —" : "— SOMETHING IS WRONG —";
+  out.append(li);
+})().catch((e) => say(false, `threw: ${e.message}`));
+
+// The shelf, with rows, so the row styling can be looked at.
+(async () => {
+  const mem = new MemoryStore();
+  const shelf = mem.collection("ribbons");
+  await shelf.save({ name: "leafy 540", saved: Date.now() - 400000,
+    height: "200", width: "40*sin(pi*h/H)**0.6", rotation: "540*h/H",
+    offset: "0" });
+  await shelf.save({ name: "blade 900", saved: Date.now() - 9000000,
+    height: "240", width: "40*max(0,1-h/H)", rotation: "900*(h/H)**3",
+    offset: "0" });
+  await wireShelf(mem, "ribbons",
+    { name: "demo-name", save: "demo-save", list: "demo-list" },
+    (name) => ({ name, saved: Date.now(), height: "200", width: "40",
+                 rotation: "0", offset: "0" }),
+    (r) => { document.title = `loaded ${r.name}`; },
+    (r) => `${r.name} · ${r.rotation}`);
+})();
+</script>
+</body>
+</html>
